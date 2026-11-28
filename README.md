@@ -1,136 +1,65 @@
-# Notes Project
+<h1 align="center">
+  <img src="docs/logoDrawers.png" alt="drawers" width="480">
+</h1>
 
-![.NET](https://img.shields.io/badge/.NET-10-512BD4) ![React](https://img.shields.io/badge/React-19-61DAFB) ![TypeScript](https://img.shields.io/badge/TypeScript-6.x-3178C6) ![PostgreSQL](https://img.shields.io/badge/PostgreSQL-16-336791) ![License](https://img.shields.io/badge/license-MIT-blue)
+<p align="center">
+  A local-first Markdown notes extension for the browser's side panel, with optional sync to your own server.
+</p>
 
-A local-first Markdown notes extension that lives in the browser's side panel, with optional sync to your own ASP.NET Core API. Notes stay on your device and work offline, with no account needed. To have them on more than one machine, log in and turn on sync.
+<p align="center">
+  <img alt="Version" src="https://img.shields.io/badge/version-0.3.0-d4975a" />
+  <img alt=".NET" src="https://img.shields.io/badge/.NET-10-512BD4" />
+  <img alt="React" src="https://img.shields.io/badge/React-19-61DAFB" />
+  <img alt="TypeScript" src="https://img.shields.io/badge/TypeScript-6.x-3178C6" />
+  <img alt="PostgreSQL" src="https://img.shields.io/badge/PostgreSQL-16-336791" />
+  <img alt="License" src="https://img.shields.io/badge/license-MIT-blue" />
+</p>
+
+Notes stay on your device and work offline, with no account needed. To have them on more than one machine, log in and turn on sync.
+
+<!-- Add screenshots or a short GIF here, for example: ![drawers](docs/screenshots/editor.png) -->
 
 ## Features
 
-### Notes
+- **Side panel:** click the toolbar icon to open it next to any page. It reopens on the last screen you used.
+- **Markdown editor** with an Edit / Preview toggle, made for a narrow panel. Auto-save after 1 second of inactivity.
+- **GitHub-style preview:** tables, fenced code blocks, blockquotes, images, links, heading links (`[go](#my-title)`), and task lists you can toggle with a click, in the editor or in the preview. Raw HTML is sanitized.
+- **Notes from the web:** the **+** button creates a note titled after the page in the active tab, and **Save selection as note** (right-click menu) saves the selected text as a quote with a link back to the page. The drawer groups notes by site, with **This site** first.
+- **Search and bookmarks:** search titles and content, and filter by star.
+- **Trash:** deleted notes go to **Recently deleted** and can be restored.
+- **Backup:** save all notes to a JSON file, or import one.
+- **Optional sync** with your own server, with conflict resolution.
+- **Local first:** everything works offline and without an account.
 
-- Lives in the browser's side panel: click the toolbar icon to open it next to any page.
-- Markdown editor with an Edit / Preview toggle, one pane at a time, made for a narrow panel. The chosen mode is kept when a sync reloads the editor.
-- The panel reopens on the last screen you used: the open note, Edit or Preview, the drawer, and the trash. This is saved on the device.
-- Auto-save after 1 second of inactivity.
-- Notes drawer with search (title and content), a bookmark filter, and per-note delete. A deleted note goes to the trash.
-- The drawer shows who is logged in above the sync toggle ("Signed in as ...", or "Not signed in").
-- New notes with a repeated title are numbered: `New note`, `New note (1)`, `New note (2)`.
-- Bookmarks (star) on each note.
-- Status bar with live line and character counters.
-- Size limits match the API: 200 characters for titles, 200,000 for content.
+The project follows GitHub Flavored Markdown. Features without a GitHub equivalent, like Obsidian-style `[[wikilinks]]`, are out of scope.
 
-### Trash
+## Getting started
 
-- Deleting a note moves it to **Recently deleted**, opened from the trash button in the drawer header.
-- Notes stay there until you restore them or delete them for good. There is no time limit, and **Empty** clears everything after a confirmation.
-- The trash lives only on the device and is not synced. A synced note deleted here is still removed from the server on the next sync. If you restore it after that, it comes back as a new note.
+### Install the extension
 
-### Backup
+1. Download `drawers-vX.Y.Z.zip` from the [Releases](../../releases) page and unzip it.
+2. Open `chrome://extensions`, turn on **Developer mode**, click **Load unpacked**, and select the unzipped folder.
+3. Click the extension's toolbar icon to open the side panel.
 
-- The backup button in the drawer header opens a modal to save or import a backup.
-- **Save backup** downloads all notes as `notes-backup-YYYY-MM-DD.json`, with title, content, bookmark, dates, and page link. Ids and sync data are left out.
-- **Import backup** adds the notes of a file as new local notes, so the next sync uploads them. Exact copies (same title and content) are skipped, and the same title with different content is numbered, like `Title (1)`.
-- Files are checked before use: a supported version, up to 20 MB, and the same size limits as the API. Invalid entries are skipped and counted in the result message.
+You need Chrome 114+, or another Chromium-based browser with side panel support. Local notes work right away. To sync, run your own server (next section): the extension talks to `https://localhost:7269`.
 
-### Markdown Preview
+### Run the sync server (optional)
 
-- Rendered with `marked` and sanitized with `DOMPurify`, styled to look like GitHub: headings with underlines, tables, strikethrough, fenced code blocks, blockquotes, images, and links.
-- **Task lists**: click a `- [ ]` box to toggle it in the editor or in the preview, and press Enter on a task line to start the next one.
-- Single line breaks render as line breaks.
-- Links to `http` and `https` open in a new tab, so the side panel never navigates away.
-- Raw HTML in a note is sanitized before it is rendered.
-- **Heading links**: titles get GitHub-style ids, and a link like `[go](#my-title)` scrolls to the title inside the preview.
-
-### Notes From the Web
-
-- The **+** button in the drawer creates a note titled after the page in the active tab.
-- The context menu item **Save selection as note** saves the selected text as a Markdown quote, followed by a link to the page.
-- The drawer groups notes by the site where they were created, and each section is titled with the site name. The site of the active tab comes first as **This site**, the other sites follow by most recently edited note, and notes with no site come last under **Other notes**.
-
-### Local-First Storage and Optional Sync
-
-- Notes are stored in `chrome.storage.local`, so the app works offline and without logging in.
-- Sync is turned on with the **Keep syncing** toggle in the footer of the notes drawer.
-- A full check runs when the toggle is turned on, when the panel opens, and when the connection comes back. After that, local changes are sent automatically after each save.
-- Sync compares a content hash of each note against the hash saved at the last sync to tell which side changed, and keeps a tombstone for notes deleted on the device.
-- **Conflicts** (both sides changed, or one side deleted while the other edited) open a modal where you pick the local or the server version, one note at a time.
-- Deletions are confirmed before they are applied, so a note is never removed by surprise.
-- If the server is unreachable, sync keeps the toggle on and retries instead of failing.
-- Notes from a different account are treated as never synced, so they are uploaded instead of deleted.
-
-### Account
-
-- Login and registration live inside the side panel (the **Log in** button in the drawer footer).
-- Accounts use a username instead of an email: 3 to 32 characters, with letters, numbers, `_` and `-`. Usernames are trimmed and lowercased, so `Foo` and `foo` are the same account.
-- Logout asks whether to also clear the notes and the trash stored on the device, and shows how many notes have unsynced changes.
-- When the session expires, sync is turned off and a notice asks the user to log in again.
-
-### Security
-
-- Passwords are hashed with BCrypt (8 to 72 characters). Usernames are normalized and validated on the server.
-- Login and register are rate limited to 10 requests per minute per IP.
-- JWT tokens last 2 hours and are validated for issuer, audience, lifetime, and signing key. The API refuses to start with a missing or short key.
-- Parameterized SQL (Dapper) and a 1 MB request size limit on the notes endpoints.
-- Every note query is filtered by the logged-in user.
-- CORS is restricted to a single `chrome-extension://` origin. Secrets stay out of Git (`.env`, `appsettings.Development.json`, `*.pem`).
-- The `tabs` permission lets the panel read the URL and title of the active tab. The page URL of a note stays in `chrome.storage.local` and is only used to group the drawer. The quote and the link written inside a note are part of its text, so they are sent to your API when sync is on. Sync sends nothing else about the page.
-- Backup files are not trusted: every field is checked and size limited before import. A backup holds only notes, never a token or account data.
-
-### Architecture
-
-```text
-notes-project/
-├── api/                  ASP.NET Core Web API (JWT, Dapper, PostgreSQL)
-├── client/               Chrome extension (React + TypeScript + Vite)
-├── docker-compose.yml    PostgreSQL for local development
-└── .env.example          Database credentials template
-```
-
-- The extension is the only client. The API is used only for login and sync.
-- The API answers only to the extension, through a CORS policy for a single extension ID.
-- Chrome extension on Manifest V3, with the side panel as the single screen of the UI.
-- A background service worker opens the panel from the toolbar icon and registers the context menu.
-- The API uses raw SQL through Dapper. The tables are created at startup from `Database/init.postgres.sql`.
-
-## Technologies
-
-- .NET 10 / ASP.NET Core Web API
-- PostgreSQL 16
-- Dapper + Npgsql
-- JWT Bearer authentication
-- BCrypt.Net
-- Swagger (Swashbuckle), development only
-- React 19
-- TypeScript
-- Vite + `@crxjs/vite-plugin` (Manifest V3)
-- `marked` and `DOMPurify`
-- Chrome extension APIs: side panel, storage, tabs, context menus
-- Docker, Docker Compose (PostgreSQL)
-
-## Running the Application
-
-### Prerequisites
-
-- .NET 10 SDK
-- Node.js 20.19+ or 22.12+
-- Docker and Docker Compose, for PostgreSQL
-- Chrome 114+, or another Chromium-based browser with side panel support
-
-The extension works on its own: skip steps 1 and 2 to use local notes without sync.
+Requirements: .NET 10 SDK and Docker with Docker Compose (for PostgreSQL).
 
 ```bash
 git clone https://github.com/henriqt/notes-project.git
 cd notes-project
 ```
 
-### 1. Database
+**1. Database**
 
 ```bash
 cp .env.example .env     # then set DB_PASSWORD
 docker compose up -d
 ```
 
-### 2. API
+**2. API**
 
 Create `api/appsettings.Development.json` (it is gitignored):
 
@@ -153,9 +82,11 @@ cd api
 dotnet run --launch-profile https
 ```
 
-The API runs at `https://localhost:7269` and Swagger at `https://localhost:7269/swagger`. The tables are created automatically on startup.
+The API runs at `https://localhost:7269` and Swagger at `https://localhost:7269/swagger`. The tables are created automatically on startup, and existing databases get new columns on the next startup, so no manual migration is needed.
 
-### 3. Extension
+### Build the extension from source
+
+Requires Node.js 20.19+ or 22.12+.
 
 ```bash
 cd client
@@ -163,9 +94,7 @@ npm install
 npm run build
 ```
 
-Open `chrome://extensions`, turn on **Developer mode**, click **Load unpacked**, and select the `client/dist` folder. Click the extension's toolbar icon to open the side panel.
-
-The API address is set in `client/src/api/client.ts` (`API_BASE`) and in the `host_permissions` of `client/manifest.config.ts`.
+Then load the `client/dist` folder with **Load unpacked**, as above. The API address is set in `client/src/api/client.ts` (`API_BASE`) and in the `host_permissions` of `client/manifest.config.ts`.
 
 **Extension ID and CORS.** The API only accepts requests from one extension ID, set in `Program.cs` (`WithOrigins("chrome-extension://<id>")`). To get a stable ID on your machine:
 
@@ -175,7 +104,86 @@ The API address is set in `client/src/api/client.ts` (`API_BASE`) and in the `ho
 
 Without the key, Chrome gives the extension a random ID. Local notes still work, but sync is blocked by CORS.
 
-## Configuration (Environment Variables)
+## How it works
+
+### Local first and optional sync
+
+- Notes are stored in `chrome.storage.local`, so the app works offline and without logging in.
+- Sync is turned on with the **Keep syncing** toggle in the footer of the notes drawer. It needs a login.
+- A full check runs when the toggle is turned on, when the panel opens, and when the connection comes back. After that, local changes are sent automatically after each save.
+- Sync compares a content hash of each note against the hash saved at the last sync to tell which side changed, and keeps a tombstone for notes deleted on the device.
+- **Conflicts** (both sides changed, or one side deleted while the other edited) open a modal where you pick the local or the server version, one note at a time.
+- Deletions are confirmed before they are applied, so a note is never removed by surprise.
+- Notes deleted on the device go to the server trash instead of being erased, so they can still be restored.
+- If the server is unreachable, sync keeps the toggle on and retries instead of failing.
+- Notes from a different account are treated as never synced, so they are uploaded instead of deleted.
+
+### Trash
+
+- Deleting a note moves it to **Recently deleted**, opened from the trash button in the drawer header.
+- Notes stay there until you restore them or delete them for good. There is no time limit, and **Empty** clears everything after a confirmation.
+- With login and sync on, the trash follows your account: a note deleted on one device shows up in **Recently deleted** on the others after the next full check (when the panel opens, for example). Notes that were never synced stay only on the device.
+- Restoring a note whose deletion already reached the server brings back the same note, so it needs a login and a connection.
+- **Delete for good** and **Empty** also remove the notes from the server.
+
+### Backup
+
+- The backup button in the drawer header opens a modal to save or import a backup.
+- **Save backup** downloads all notes as `notes-backup-YYYY-MM-DD.json`, with title, content, bookmark, dates, and page link. Ids and sync data are left out.
+- **Import backup** adds the notes of a file as new local notes, so the next sync uploads them. Exact copies (same title and content) are skipped, and the same title with different content is numbered, like `Title (1)`.
+- Files are checked before use: a supported version, up to 20 MB, and the same size limits as the API (200 characters for titles, 200,000 for content). Invalid entries are skipped and counted in the result message.
+
+### Account
+
+- Login and registration live inside the side panel (the **Log in** button in the drawer footer).
+- Accounts use a username instead of an email: 3 to 32 characters, with letters, numbers, `_` and `-`. Usernames are trimmed and lowercased, so `Foo` and `foo` are the same account.
+- Logout asks whether to also clear the notes and the trash stored on the device, and shows how many notes have unsynced changes.
+- When the session expires, sync is turned off and a notice asks you to log in again.
+
+## Permissions and privacy
+
+| Permission | Why it is needed |
+|---|---|
+| `storage` | Keeps notes, trash, and the last screen on the device. |
+| `sidePanel` | Shows the app in the browser's side panel. |
+| `tabs` | Reads the URL and title of the active tab, for the **+** button and for grouping notes by site. |
+| `contextMenus` | Adds **Save selection as note** to the right-click menu. |
+| Host access to your server | Lets sync talk to your API (`https://localhost:7269/*` by default). |
+
+The page URL of a note stays in `chrome.storage.local` and is only used to group the drawer. The quote and the link written inside a note are part of its text, so they are sent to your API when sync is on. Sync sends nothing else about the page.
+
+## Security
+
+- Passwords are hashed with BCrypt (8 to 72 characters). Usernames are normalized and validated on the server.
+- Login and register are rate limited to 10 requests per minute per IP.
+- JWT tokens last 2 hours and are validated for issuer, audience, lifetime, and signing key. The API refuses to start with a missing or short key.
+- Parameterized SQL (Dapper) and a 1 MB request size limit on the notes endpoints.
+- Every note query is filtered by the logged-in user, and a note can only be deleted for good after it is in the trash.
+- CORS is restricted to a single `chrome-extension://` origin. Secrets stay out of Git (`.env`, `appsettings.Development.json`, `*.pem`).
+- Notes are rendered with `marked` and sanitized with `DOMPurify`.
+- Backup files are not trusted: every field is checked and size limited before import. A backup holds only notes, never a token or account data.
+
+## Architecture
+
+```text
+notes-project/
+├── api/                  ASP.NET Core Web API (JWT, Dapper, PostgreSQL)
+├── client/               Chrome extension (React + TypeScript + Vite)
+├── docs/                 Logo and API reference
+├── docker-compose.yml    PostgreSQL for local development
+├── CHANGELOG.md          Release notes
+└── .env.example          Database credentials template
+```
+
+- The extension is the only client. The API is used only for login and sync.
+- The API answers only to the extension, through a CORS policy for a single extension ID.
+- Chrome extension on Manifest V3, with the side panel as the single screen of the UI.
+- A background service worker opens the panel from the toolbar icon and registers the context menu.
+- The API uses raw SQL through Dapper. The tables are created at startup from `Database/init.postgres.sql`.
+
+**Built with:** .NET 10 / ASP.NET Core, PostgreSQL 16, Dapper + Npgsql, JWT Bearer, BCrypt.Net, Swagger (development only), React 19, TypeScript, Vite + `@crxjs/vite-plugin`, `marked`, `DOMPurify`, Docker Compose.
+
+## Configuration
 
 | Variable | Description |
 |---|---|
@@ -185,104 +193,11 @@ Without the key, Chrome gives the extension a random ID. Local notes still work,
 | `Jwt:Key` | Secret key used to sign and validate JWT tokens, with at least 32 characters. The API refuses to start without it. |
 | `Jwt:Issuer` / `Jwt:Audience` | Token issuer and audience. Both default to `NotesProjectAPI` in `appsettings.json`. |
 
-## Authentication
+## API
 
-1. Create an account with `POST /api/auth/register`.
-2. Get a token from `POST /api/auth/login`.
-3. Send it on every request except `auth`: `Authorization: Bearer <your_jwt_token>`.
+The API handles login and sync. Endpoints, request and response examples, and status codes are in [docs/API.md](docs/API.md).
 
-Tokens last 2 hours. After that the API answers `401`, and the extension turns sync off and asks the user to log in again. In Swagger, use the **Authorize** button with the token.
-
-## API Endpoints
-
-| Method | Endpoint | Description | Access |
-|---|---|---|---|
-| POST | `/api/auth/register` | Creates an account with a username and a password. | Public (rate limited) |
-| POST | `/api/auth/login` | Authenticates a user and returns a JWT token and the username. | Public (rate limited) |
-| GET | `/api/users/me` | Gets the current user (id, username and creation date). | Authenticated |
-| GET | `/api/notes` | Lists the current user's notes. | Authenticated |
-| GET | `/api/notes/{id}` | Gets a specific note. | Owner |
-| POST | `/api/notes` | Creates a note. | Authenticated |
-| PUT | `/api/notes/{id}` | Updates a note. | Owner |
-| DELETE | `/api/notes/{id}` | Deletes a note. | Owner |
-
-Every note query is filtered by the logged-in user.
-
-## Data Models and Examples
-
-### Note
-
-Request (`POST /api/notes`) and (`PUT /api/notes/{id}`, which also sends `id`):
-
-```json
-{
-  "title": "Reading list",
-  "content": "- [ ] Read the Markdown guide",
-  "isBookmarked": false
-}
-```
-
-`title` accepts up to 200 characters and `content` up to 200,000.
-
-Response:
-
-```json
-{
-  "id": 1,
-  "title": "Reading list",
-  "content": "- [ ] Read the Markdown guide",
-  "createdAt": "2026-11-08T14:32:00Z",
-  "updatedAt": "2026-11-08T14:32:00Z",
-  "isBookmarked": false,
-  "userId": 1
-}
-```
-
-### Register and Login
-
-Request (`POST /api/auth/register` and `POST /api/auth/login`):
-
-```json
-{
-  "username": "joao",
-  "password": "myPassword123"
-}
-```
-
-`username` must have between 3 and 32 characters (letters, numbers, `_` and `-`) and `password` between 8 and 72. Registering a username that already exists answers `409`, invalid data answers `400`, and too many attempts answer `429`.
-
-Login response:
-
-```json
-{
-  "token": "eyJhbGciOiJIUzI1NiJ9...",
-  "user": {
-    "id": 1,
-    "username": "joao"
-  }
-}
-```
-
-### Local Note (extension)
-
-Notes in `chrome.storage.local` carry a few extra fields. `serverId` and `baseHash` only exist after the first sync. `source` is never sent to the API, but a backup file includes it.
-
-```json
-{
-  "id": 1762612320000,
-  "title": "How the DOM works",
-  "content": "> Selected text.\n\n[How the DOM works](https://developer.example.com/dom)\n",
-  "isBookmarked": false,
-  "createdAt": "2026-11-08T14:32:00.000Z",
-  "updatedAt": "2026-11-08T14:32:00.000Z",
-  "userId": 0,
-  "serverId": 12,
-  "baseHash": "3a7bd3e2360a3d29eea436fcfb7e44c7...",
-  "source": { "url": "https://developer.example.com/dom" }
-}
-```
-
-## Linting and Build
+## Development
 
 ```bash
 cd client
@@ -293,32 +208,10 @@ cd ../api
 dotnet build
 ```
 
-## Project Status
-
-In development.
-
-The project follows GitHub Flavored Markdown. Features without a GitHub equivalent, like Obsidian-style `[[wikilinks]]`, are out of scope.
-
-### Done
-
-- Local-first Markdown editor with an Edit / Preview toggle
-- Markdown preview styled like GitHub
-- Task lists with clickable checkboxes
-- Heading ids and `#` links inside the preview
-- Side panel UI with a notes drawer, search, and bookmarks
-- Notes anchored to pages, with the **+** button and the context menu
-- Save selection as note, as a quote with a link to the page
-- Drawer grouped by the site where each note was created, with the current site first
-- Optional sync with conflict resolution and deletion confirmation
-- Trash with restore for deleted notes
-- Backup export and import as JSON
-- Side panel reopens on the last screen
-- Login and registration inside the side panel
-- JWT API with PostgreSQL, rate limiting, and input validation
-
-### Planned
+## Roadmap
 
 - Docker setup for the full app (API and database with a single `docker compose up`)
+- A setting for the sync server address (today it is set in code)
 - More GitHub Markdown in the preview: alerts, footnotes, emoji shortcodes, syntax highlighting, math, and diagrams
 - Related notes when you return to a page
 - Runnable HTTP blocks and smart paste formatting for developer notes
@@ -326,13 +219,7 @@ The project follows GitHub Flavored Markdown. Features without a GitHub equivale
 - Personal integrations (for example Spotify and Steam)
 - Line-by-line diff in the sync conflict screen
 
-## Contributing
-
-1. Fork the project.
-2. Create your feature branch: `git checkout -b feature/NewFeature`.
-3. Commit your changes: `git commit -m 'feat: adds NewFeature'`.
-4. Push to the branch: `git push origin feature/NewFeature`.
-5. Open a Pull Request.
+See [CHANGELOG.md](CHANGELOG.md) for what changed in each version.
 
 ## License
 
