@@ -19,7 +19,7 @@ function getExtensionKey(): string | undefined {
 export default defineManifest({
   manifest_version: 3,
   name: 'drawers',
-  version: '0.2.0',
+  version: '0.3.0',
   key: getExtensionKey(),
   description: 'Markdown note editor with optional sync.',
   action: {
