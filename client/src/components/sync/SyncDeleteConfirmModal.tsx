@@ -53,7 +53,7 @@ export function SyncDeleteConfirmModal({
         {fromServer.length > 0 && (
           <>
             <p className="modal-description" style={{ marginBottom: 4 }}>
-              {noteCount(fromServer.length)} will be deleted from the server:
+              {noteCount(fromServer.length)} will be moved to the server trash:
             </p>
             <TitleList titles={fromServer} />
           </>
@@ -69,9 +69,9 @@ export function SyncDeleteConfirmModal({
         )}
 
         <p className="modal-warning">
-          Delete can't be undone. Keep brings the notes back instead: the ones deleted here are
-          restored from the server, and the ones deleted on the server are created there again.
-          Cancel decides later.
+          Notes moved to the server trash can still be restored.
+          Keep brings the notes back instead: the ones deleted here are restored from the server,
+          and the ones deleted on the server are created there again. Cancel decides later.
         </p>
 
         <div className="modal-actions">
