@@ -26,10 +26,10 @@ namespace NotesProjectAPI.Controllers
         public async Task<ActionResult<IEnumerable<Note>>> GetNotes()
         {
             using var connection = _databaseService.CreateConnection();
-            var userId = int.Parse(User.FindFirst(ClaimTypes.NameIdentifier).Value);
+            var userId = int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
 
             var notes = await connection.QueryAsync<Note>(
-                "SELECT * FROM Notes WHERE UserId = @UserId ORDER BY CreatedAt DESC",
+                "SELECT * FROM Notes WHERE UserId = @UserId AND DeletedAt IS NULL ORDER BY CreatedAt DESC",
                 new { UserId = userId });
 
             return Ok(notes);
@@ -40,10 +40,10 @@ namespace NotesProjectAPI.Controllers
         public async Task<ActionResult<Note>> GetNote(int id)
         {
             using var connection = _databaseService.CreateConnection();
-            var userId = int.Parse(User.FindFirst(ClaimTypes.NameIdentifier).Value);
+            var userId = int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
 
             var note = await connection.QueryFirstOrDefaultAsync<Note>(
-                "SELECT * FROM Notes WHERE Id = @Id AND UserId = @UserId",
+                "SELECT * FROM Notes WHERE Id = @Id AND UserId = @UserId AND DeletedAt IS NULL",
                 new { Id = id, UserId = userId });
 
             if (note == null)
@@ -57,7 +57,7 @@ namespace NotesProjectAPI.Controllers
         public async Task<ActionResult<Note>> CreateNote(Note note)
         {
             using var connection = _databaseService.CreateConnection();
-            var userId = int.Parse(User.FindFirst(ClaimTypes.NameIdentifier).Value);
+            var userId = int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
 
             var now = DateTime.UtcNow;
 
@@ -94,7 +94,7 @@ namespace NotesProjectAPI.Controllers
                 return BadRequest();
 
             using var connection = _databaseService.CreateConnection();
-            var userId = int.Parse(User.FindFirst(ClaimTypes.NameIdentifier).Value);
+            var userId = int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
 
             var sql = @"
                 UPDATE Notes
@@ -103,7 +103,7 @@ namespace NotesProjectAPI.Controllers
                     Content = @Content,
                     UpdatedAt = @UpdatedAt,
                     IsBookmarked = @IsBookmarked
-                WHERE Id = @Id AND UserId = @UserId";
+                WHERE Id = @Id AND UserId = @UserId AND DeletedAt IS NULL";
 
             var rowsAffected = await connection.ExecuteAsync(sql, new
             {
@@ -126,14 +126,79 @@ namespace NotesProjectAPI.Controllers
         public async Task<IActionResult> DeleteNote(int id)
         {
             using var connection = _databaseService.CreateConnection();
-            var userId = int.Parse(User.FindFirst(ClaimTypes.NameIdentifier).Value);
+            var userId = int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
+
+            // Soft delete: the note goes to the trash instead of being removed
+            var rowsAffected = await connection.ExecuteAsync(
+                "UPDATE Notes SET DeletedAt = @DeletedAt WHERE Id = @Id AND UserId = @UserId AND DeletedAt IS NULL",
+                new { DeletedAt = DateTime.UtcNow, Id = id, UserId = userId });
+
+            if (rowsAffected == 0)
+                return NotFound();
+
+            return NoContent();
+        }
+
+        // GET: api/Notes/trash
+        [HttpGet("trash")]
+        public async Task<ActionResult<IEnumerable<Note>>> GetTrash()
+        {
+            using var connection = _databaseService.CreateConnection();
+            var userId = int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
+
+            var notes = await connection.QueryAsync<Note>(
+                "SELECT * FROM Notes WHERE UserId = @UserId AND DeletedAt IS NOT NULL ORDER BY DeletedAt DESC",
+                new { UserId = userId });
+
+            return Ok(notes);
+        }
+
+        // POST: api/Notes/5/restore
+        [HttpPost("{id}/restore")]
+        public async Task<IActionResult> RestoreNote(int id)
+        {
+            using var connection = _databaseService.CreateConnection();
+            var userId = int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
 
             var rowsAffected = await connection.ExecuteAsync(
-                "DELETE FROM Notes WHERE Id = @Id AND UserId = @UserId",
+                "UPDATE Notes SET DeletedAt = NULL WHERE Id = @Id AND UserId = @UserId AND DeletedAt IS NOT NULL",
                 new { Id = id, UserId = userId });
 
             if (rowsAffected == 0)
                 return NotFound();
+
+            return NoContent();
+        }
+
+        // DELETE: api/Notes/5/permanent
+        // Only works on notes that are already in the trash
+        [HttpDelete("{id}/permanent")]
+        public async Task<IActionResult> DeleteNotePermanently(int id)
+        {
+            using var connection = _databaseService.CreateConnection();
+            var userId = int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
+
+            var rowsAffected = await connection.ExecuteAsync(
+                "DELETE FROM Notes WHERE Id = @Id AND UserId = @UserId AND DeletedAt IS NOT NULL",
+                new { Id = id, UserId = userId });
+
+            if (rowsAffected == 0)
+                return NotFound();
+
+            return NoContent();
+        }
+
+        // DELETE: api/Notes/trash
+        // Empties the trash of the logged-in user
+        [HttpDelete("trash")]
+        public async Task<IActionResult> EmptyTrash()
+        {
+            using var connection = _databaseService.CreateConnection();
+            var userId = int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
+
+            await connection.ExecuteAsync(
+                "DELETE FROM Notes WHERE UserId = @UserId AND DeletedAt IS NOT NULL",
+                new { UserId = userId });
 
             return NoContent();
         }

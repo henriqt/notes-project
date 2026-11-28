@@ -12,6 +12,7 @@ namespace NotesProjectAPI.Models
         public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
         public DateTime UpdatedAt { get; set; } = DateTime.UtcNow;
         public bool IsBookmarked { get; set; } = false;
+        public DateTime? DeletedAt { get; set; }
         public int UserId { get; set; }
     }
 }
