@@ -5,10 +5,14 @@ import {
   saveTombstones,
   getSyncedUserId,
   setSyncedUserId,
+  getTrash,
+  saveTrash,
+  type TrashedNote,
   type DeletedNote,
 } from './localStore'
 import {
   getNotes,
+  getTrashedNotes,
   createNote as createServerNote,
   updateNote as updateServerNote,
   deleteNote as deleteServerNote,
@@ -41,6 +45,7 @@ export interface SyncPlan {
   clean: Note[]              // exists on both sides and is the same, nothing to do
   tombstones: DeletedNote[]  // tombstones this plan looked at (removed once applied)
   userId?: string            // account these notes end up synced with
+  accountChanged: boolean    // the local notes belonged to another account
 }
 
 // Compares local and server notes and groups them. Changes nothing yet.
@@ -162,6 +167,7 @@ export async function planSync(): Promise<SyncPlan> {
     clean,
     tombstones,
     userId,
+    accountChanged,
   }
 }
 
@@ -359,6 +365,46 @@ export async function applySync(
   await saveTombstones(remaining)
 
   if (plan.userId !== undefined) await setSyncedUserId(plan.userId)
+}
+
+// Brings the local trash in line with the server trash. Runs after a full sync only.
+export async function syncTrash(plan: SyncPlan): Promise<void> {
+  // Server first, then the local data, so little time passes between reading and saving
+  const serverTrash = await getTrashedNotes()
+  const [localTrash, tombstones] = await Promise.all([getTrash(), getTombstones()])
+
+  const serverTrashIds = new Set(serverTrash.map((n) => n.id))
+  const pendingIds = new Set(tombstones.map((t) => t.serverId))
+
+  const kept = localTrash.map((item) => {
+    const serverId = item.note.serverId
+    if (serverId === undefined) return item // never synced, stays local
+
+    // The id only means something if it is the same account and the server still has
+    // the note in its trash (or the deletion is waiting to be sent). If not, the note
+    // stays here as a local-only one instead of disappearing.
+    const stillLinked =
+      !plan.accountChanged && (pendingIds.has(serverId) || serverTrashIds.has(serverId))
+
+    return stillLinked
+      ? item
+      : { ...item, note: { ...item.note, serverId: undefined, baseHash: undefined } }
+  })
+
+  const linkedIds = new Set<number>()
+  for (const { note } of kept) {
+    if (note.serverId !== undefined) linkedIds.add(note.serverId)
+  }
+
+  // Notes in the server trash that this device doesn't have yet
+  const added: TrashedNote[] = []
+  for (const server of serverTrash) {
+    if (linkedIds.has(server.id)) continue
+    added.push({ note: await toLocalNote(server), deletedAt: server.deletedAt })
+  }
+
+  const merged = [...added, ...kept].sort((a, b) => Date.parse(b.deletedAt) - Date.parse(a.deletedAt))
+  await saveTrash(merged)
 }
 
 // Notes not on the server yet or with unsynced changes (used in the logout warning)

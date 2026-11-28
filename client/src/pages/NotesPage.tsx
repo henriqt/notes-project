@@ -12,10 +12,10 @@ import {
   getTrash,
   restoreFromTrash,
   deleteFromTrash,
-  emptyTrash,
   addImportedNotes,
   getUiState,
   saveUiState,
+  getTombstones,
   type TrashedNote,
 } from '../api/localStore'
 import type { Note, NoteSource } from '../types/note'
@@ -23,12 +23,14 @@ import { NoteList } from '../components/notes/NoteList'
 import { NoteEditor, type EditorMode } from '../components/notes/NoteEditor'
 import { useAuth } from '../auth/useAuth'
 import { AUTH_EXPIRED_EVENT, getTokenUsername } from '../api/client'
+import { restoreNote, deleteNote, deleteNotePermanently } from '../api/notes'
 import {
   planSync,
   applySync,
   keepDeletedNotes,
   sendOnlyPlan,
   countUnsyncedNotes,
+  syncTrash,
   type SyncConflict,
   type SyncPlan,
 } from '../api/syncService'
@@ -62,6 +64,25 @@ interface PendingDeletions {
 
 function hasDeletions(plan: SyncPlan): boolean {
   return plan.toDeleteOnServer.length > 0 || plan.toDeleteLocally.length > 0
+}
+
+function trashErrorMessage(err: unknown, fallback: string): string {
+  // fetch throws a TypeError when there is no connection
+  return err instanceof TypeError ? "Can't reach the server. Try again in a moment." : fallback
+}
+
+// Deletes a trashed note for good, on the server too if it ever got there
+async function purgeTrashedNote(item: TrashedNote): Promise<void> {
+  const serverId = item.note.serverId
+
+  if (serverId !== undefined) {
+    const pending = (await getTombstones()).some((t) => t.serverId === serverId)
+    // Deleted here and not sent yet: the server still has it active, so it goes to the trash first
+    if (pending) await deleteNote(serverId)
+    await deleteNotePermanently(serverId)
+  }
+
+  await deleteFromTrash(item.note.id)
 }
 
 export function NotesPage() {
@@ -165,30 +186,63 @@ export function NotesPage() {
 
   async function handleRestoreNote(id: number) {
     try {
-      await restoreFromTrash(id)
+      let keepServerLink = false
+      const serverId = trash.find((t) => t.note.id === id)?.note.serverId
+
+      if (serverId !== undefined) {
+        // Deleted here and not sent yet: the server still has the note, so nothing to ask it
+        const pending = (await getTombstones()).some((t) => t.serverId === serverId)
+
+        if (!pending) {
+          // The deletion already reached the server, so the note is in its trash
+          if (!isAuthenticated) {
+            setError('Log in to restore this note.')
+            return
+          }
+          keepServerLink = await restoreNote(serverId)
+        }
+      }
+
+      await restoreFromTrash(id, keepServerLink)
       setNotes(await getLocalNotes())
       setTrash(await getTrash())
       scheduleAutoSync()
-    } catch {
-      setError('Failed to restore note')
+    } catch (err) {
+      setError(trashErrorMessage(err, 'Failed to restore note'))
     }
   }
 
   async function handleDeleteForever(id: number) {
+    const item = trash.find((t) => t.note.id === id)
+    if (!item) return
+
+    if (item.note.serverId !== undefined && !isAuthenticated) {
+      setError('Log in to delete this note for good.')
+      return
+    }
+
     try {
-      await deleteFromTrash(id)
+      await purgeTrashedNote(item)
       setTrash(await getTrash())
-    } catch {
-      setError('Failed to delete note')
+    } catch (err) {
+      setError(trashErrorMessage(err, 'Failed to delete note'))
     }
   }
 
   async function handleEmptyTrash() {
+    // Notes that reached the server are deleted there too, so it needs a login
+    if (!isAuthenticated && trash.some((t) => t.note.serverId !== undefined)) {
+      setError('Log in to empty the trash: some of these notes are also on the server.')
+      return
+    }
+
     try {
-      await emptyTrash()
-      setTrash([])
-    } catch {
-      setError('Failed to empty the trash')
+      for (const item of trash) await purgeTrashedNote(item)
+    } catch (err) {
+      setError(trashErrorMessage(err, 'Failed to empty the trash'))
+    } finally {
+      // Notes already purged leave the list, even if a later one failed
+      setTrash(await getTrash())
     }
   }
 
@@ -321,6 +375,8 @@ export function NotesPage() {
       setNotes(refreshed)
       setSyncVersion((v) => v + 1)
       if (!syncEnabledRef.current) await changeSyncEnabled(true)
+      await syncTrash(plan)
+      setTrash(await getTrash())
       setSyncStatus('done')
     } catch (err) {
       handleSyncFailure(err)

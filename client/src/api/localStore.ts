@@ -142,11 +142,11 @@ export async function getTrash(): Promise<TrashedNote[]> {
   return result[TRASH_KEY] as TrashedNote[]
 }
 
-async function saveTrash(items: TrashedNote[]): Promise<void> {
+export async function saveTrash(items: TrashedNote[]): Promise<void> {
   await chrome.storage.local.set({ [TRASH_KEY]: items })
 }
 
-export async function restoreFromTrash(id: number): Promise<void> {
+export async function restoreFromTrash(id: number, keepServerLink = false): Promise<void> {
   const trash = await getTrash()
   const item = trash.find((t) => t.note.id === id)
   if (!item) return
@@ -160,8 +160,8 @@ export async function restoreFromTrash(id: number): Promise<void> {
     if (pending) {
       // The server still has the note: drop the tombstone and keep the link
       await saveTombstones(tombstones.filter((t) => t.serverId !== restored.serverId))
-    } else {
-      // The deletion already reached the server: it comes back as a new note
+    } else if (!keepServerLink) {
+      // The deletion reached the server and the note was not restored there: it comes back as a new note
       restored = { ...restored, serverId: undefined, baseHash: undefined }
     }
   }
