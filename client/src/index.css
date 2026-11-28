@@ -1,34 +1,42 @@
 :root {
-  /* Surfaces: darkest at the back, lighter as they come forward */
-  --bg: #0e1116;          /* app background (editor area) */
-  --bg-panel: #141820;    /* notes list, status bar, headers */
-  --bg-hover: #1b2029;    /* hover on items and buttons */
-  --bg-active: #232a36;   /* selected note, active tab */
+  /* Surfaces: four clearly different steps of dark wood */
+  --bg: #261b17;          /* app background (editor area, the deepest) */
+  --bg-panel: #443730;    /* drawer, headers, status bar */
+  --bg-hover: #574538;    /* hover on items and buttons */
+  --bg-active: #786452;   /* selected note */
 
-  /* Text */
-  --text: #9aa3b2;        /* normal text */
-  --text-h: #e8ebf2;      /* titles and editor text */
-  --text-dim: #5f6878;    /* hints, disabled things */
+  /* Text: warm light tones */
+  --text: #d2bfae;        /* normal text */
+  --text-h: #f3e7da;      /* titles and editor text */
+  --text-dim: #b49f8d;    /* hints, disabled things */
+  --on-accent: #261b17;   /* text on the copper accent */
 
   /* Borders and shadow */
-  --border: #262c38;
-  --shadow: rgba(0, 0, 0, 0.5) 0 10px 15px -3px, rgba(0, 0, 0, 0.3) 0 4px 6px -2px;
+  --border: #786452;
+  --shadow: rgba(0, 0, 0, 0.55) 0 10px 15px -3px, rgba(0, 0, 0, 0.35) 0 4px 6px -2px;
 
-  /* Accent (mint): easy to swap later */
-  --accent: #1fc7bf;
-  --accent-bg: rgba(94, 234, 212, 0.12);
-  --accent-border: rgba(94, 234, 212, 0.45);
+  /* Accent (brass/copper, like a drawer handle): links, active tab, star, sync toggle */
+  --accent: #d4975a;
+  --accent-bg: rgba(212, 151, 90, 0.14);
+  --accent-border: rgba(212, 151, 90, 0.5);
 
-  --code-bg: #1a1f29;
+  /* Danger (wine): cancel and delete buttons only */
+  --danger: #550c18;
+  --danger-hover: #6e1424;
+  --danger-border: #9b2f40;
+  --danger-text: #eb909b; /* error messages on dark */
 
+  --code-bg: #383432;
+      
   /* Shape */
   --radius: 6px;
 
   --sans: system-ui, 'Segoe UI', Roboto, sans-serif;
+  --ui: Georgia, 'Times New Roman', serif;
   --heading: system-ui, 'Segoe UI', Roboto, sans-serif;
   --mono: ui-monospace, Consolas, monospace;
 
-  font: 18px/145% var(--sans);
+  font: 18px/145% var(--ui);
   letter-spacing: 0.18px;
   color-scheme: dark; /* dark scrollbars and native inputs */
   color: var(--text);
@@ -57,11 +65,12 @@
 
 body {
   margin: 0;
+  font-family: var(--ui);
 }
 
 h1,
 h2 {
-  font-family: var(--heading);
+  font-family: var(--ui);
   font-weight: 500;
   color: var(--text-h);
 }

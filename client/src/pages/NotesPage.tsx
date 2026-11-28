@@ -747,7 +747,7 @@ export function NotesPage() {
                   >
                     ✕
                   </button>
-                  <span className="drawer-title">Notes</span>
+                  <span className="drawer-title">drawers</span>
                   <div className="drawer-header-actions">
                     <button
                       className="pane-action"

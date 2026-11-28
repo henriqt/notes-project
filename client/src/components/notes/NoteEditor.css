@@ -57,7 +57,7 @@
   flex-shrink: 0;
   margin: 0;
   padding: 10px 8px;
-  font-family: var(--heading);
+  font-family: var(--ui);
   font-size: 1.3rem;
   font-weight: 600;
   line-height: 1.3;

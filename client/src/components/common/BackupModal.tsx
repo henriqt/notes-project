@@ -12,7 +12,7 @@ export function BackupModal({ onSave, onImport, onCancel }: BackupModalProps) {
     <div className="modal-overlay">
       <div className="modal">
         <div className="modal-header">
-          <span className="modal-icon">💾</span>
+          <span className="modal-icon">↕</span>
           <h2>Backup</h2>
           <button className="modal-close" onClick={onCancel} aria-label="Cancel">
             ×

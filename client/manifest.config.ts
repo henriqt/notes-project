@@ -18,12 +18,12 @@ function getExtensionKey(): string | undefined {
 
 export default defineManifest({
   manifest_version: 3,
-  name: 'Notes Project',
+  name: 'drawers',
   version: '0.2.0',
   key: getExtensionKey(),
   description: 'Markdown note editor with optional sync.',
   action: {
-    default_title: 'Notes Project',
+    default_title: 'drawers',
     default_icon: {
       16: 'icons/icon16.png',
       48: 'icons/icon48.png',
