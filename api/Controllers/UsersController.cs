@@ -25,7 +25,7 @@ namespace NotesProjectAPI.Controllers
         public async Task<IActionResult> GetCurrentUser()
         {
             using var connection = _databaseService.CreateConnection();
-            var userId = int.Parse(User.FindFirst(ClaimTypes.NameIdentifier).Value);
+            var userId = int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
 
             var user = await connection.QueryFirstOrDefaultAsync<UserResponse>(
                 "SELECT Id, Username, CreatedAt FROM Users WHERE Id = @UserId",
